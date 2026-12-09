@@ -6,10 +6,12 @@ in vec3 normal;
 
 out vec4 FragColor;
 
+uniform bool isImage;
+
 uniform sampler2D texture0;
 
 float random(vec2 probablyPosition){
-   return fract(sin(dot(probablyPosition.xy, vec2(12.954387, 34.4583)))*8493.3285);
+   return fract(sin(dot(probablyPosition.xy, vec2(42.954387, 34.4583)))*8493.3285);
 }
 
 

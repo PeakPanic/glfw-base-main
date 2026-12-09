@@ -232,6 +232,7 @@ int main()
 
         //first object
         glUseProgram(shaderProgramTriangle);
+        
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, plantTextureID);
