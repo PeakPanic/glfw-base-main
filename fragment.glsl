@@ -18,18 +18,18 @@ float random(vec2 probablyPosition){
 
 void main()
 {
-   float pixelSize = 0.05;
-   float noise = random((floor(pos.xy / pixelSize)*pixelSize));
-   vec3 baseColor = vec3(0.35, 0.35, 0.75); 
-   float noiseStrength = 0.2;
+   // float pixelSize = 0.05;
+   // float noise = random((floor(pos.xy / pixelSize)*pixelSize));
+   // vec3 baseColor = vec3(0.35, 0.35, 0.75); 
+   // float noiseStrength = 0.2;
 
-   vec3 finalColor = baseColor + ((noise - 0.5)*noiseStrength);
+   // vec3 finalColor = baseColor + ((noise - 0.5)*noiseStrength);
 
-   FragColor = vec4(finalColor, 1.0f);
-   //FragColor = vec4(0.2f, 0.2f, 0.6f, 1.0f);
-   //FragColor = texture(texture0, uv);
+   // FragColor = vec4(finalColor, 1.0f);
+   FragColor = vec4(0.2f, 0.2f, 0.6f, 1.0f);
+   FragColor = texture(texture0, uv);
 
-   //if(FragColor.w <= 0.5){
-   //  discard;
-   // }
+   if(FragColor.w <= 0.5){
+    discard;
+   }
 }  

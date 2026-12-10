@@ -7,6 +7,7 @@
 #include "file_util.h"
 #include "triangleVertices.h"
 #include "roomVertices.h"
+#include "screenVertices.h"
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
@@ -16,9 +17,11 @@ using namespace std;
 
 
 const char *vertexShaderSource = load_file("vertex.glsl");
-
-
 const char *fragmentShaderTealSource = load_file("fragment.glsl");
+const char *passthroughShaderSource = load_file("passthroughVertex.glsl");
+const char *backgroundFragmentShaderSource = load_file("backgroundFragment.glsl");
+const char *foregroundFragmentShaderSource = load_file("foregroundFragment.glsl");
+
 
 void framebuffer_size_callback(GLFWwindow *window, int width, int height)
 {
@@ -56,9 +59,12 @@ int main()
     }
 
     unsigned int shaderProgramTriangle = compileShaderProgram(vertexShaderSource, fragmentShaderTealSource);
+    unsigned int backgroundShaderProgramTriangle = compileShaderProgram(passthroughShaderSource, backgroundFragmentShaderSource);
+    unsigned int foregroundShaderProgramTriangle = compileShaderProgram(passthroughShaderSource, foregroundFragmentShaderSource);
 
     unsigned int crateTextureID = load_texture("./images/crate.png");
     unsigned int plantTextureID = load_texture("./images/potted_plant_64x64_claude.png");
+    unsigned int handTextureID = load_texture("./images/hand_empty_64x64_claude.png");
 
     //first object
     unsigned int VAO_Triangle, VBO_Triangle;
@@ -93,6 +99,17 @@ int main()
     //normals
     glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)(5*sizeof(float)));
     glEnableVertexAttribArray(2);
+    //screen object
+    unsigned int VAO_Triangle_screen, VBO_Triangle_screen;
+    glGenVertexArrays(1, &VAO_Triangle_screen);
+    glGenBuffers(1, &VBO_Triangle_screen);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO_Triangle_screen);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(screenVertices), screenVertices, GL_STATIC_DRAW);
+    glBindVertexArray(VAO_Triangle_screen);
+    //uvs
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), (void *)(0*sizeof(float)));
+    glEnableVertexAttribArray(0);
+
 
 
     int modelToWorldPointer = glGetUniformLocation(shaderProgramTriangle, "modelToWorld");
@@ -156,7 +173,7 @@ int main()
     float camera_x = 0;
     float camera_z = 0;
 
-    float speed = .003f;
+    float speed = 3.0f;
 
     float rotation = 0;
 
@@ -164,8 +181,16 @@ int main()
     double mouse_y = 0;
     bool last_hover = false;
 
+    double lastTime = glfwGetTime();
+
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+
     while (!glfwWindowShouldClose(window))
     {
+        //Gameloop
+        double now = glfwGetTime();
+        float deltaTime = now - lastTime;
+        lastTime = now;
 
         // rotation
         if(glfwGetWindowAttrib(window, GLFW_HOVERED))
@@ -178,7 +203,7 @@ int main()
                 double delta_x = x - mouse_x;
                 double delta_y = y - mouse_y;
 
-                rotation -= delta_x * .005f;
+                rotation -= delta_x * .005f * deltaTime * 120;
             }
             else{
 
@@ -200,21 +225,24 @@ int main()
         camera_forward_x = -s;
         camera_forward_z = -c;
 
+        if(glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS){
+            glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+        }
         if(glfwGetKey(window, GLFW_KEY_A)== GLFW_PRESS){
-            camera_x -= camera_right_x*speed;
-            camera_z -= camera_right_z*speed;
+            camera_x -= camera_right_x*speed*deltaTime;
+            camera_z -= camera_right_z*speed*deltaTime;
         }
         if(glfwGetKey(window, GLFW_KEY_D)== GLFW_PRESS){
-            camera_x += camera_right_x*speed;
-            camera_z += camera_right_z*speed;
+            camera_x += camera_right_x*speed*deltaTime;
+            camera_z += camera_right_z*speed*deltaTime;
         }
         if(glfwGetKey(window, GLFW_KEY_W)== GLFW_PRESS){
-            camera_x += camera_forward_x*speed;
-            camera_z += camera_forward_z*speed;
+            camera_x += camera_forward_x*speed*deltaTime;
+            camera_z += camera_forward_z*speed*deltaTime;
         }
         if(glfwGetKey(window, GLFW_KEY_S)== GLFW_PRESS){
-            camera_x -= camera_forward_x*speed;
-            camera_z -= camera_forward_z*speed;
+            camera_x -= camera_forward_x*speed*deltaTime;
+            camera_z -= camera_forward_z*speed*deltaTime;
         }
 
         //camera position
@@ -229,6 +257,16 @@ int main()
 
         glClearColor(0.f, 0.f, 0.f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        //draw background
+        glDisable(GL_DEPTH_TEST);
+        glUseProgram(backgroundShaderProgramTriangle);
+        glBindVertexArray(VAO_Triangle_screen);
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+        glEnable(GL_DEPTH_TEST);
+
+        glClear(GL_DEPTH_BUFFER_BIT);
+
 
         //first object
         glUseProgram(shaderProgramTriangle);
@@ -272,6 +310,15 @@ int main()
 
         glBindVertexArray(VAO_Triangle_room);
         glDrawArrays(GL_TRIANGLES, 0, 24);
+
+        //draw foreground
+        glClear(GL_DEPTH_BUFFER_BIT);
+        glDisable(GL_DEPTH_TEST);
+        glUseProgram(foregroundShaderProgramTriangle);
+        glBindVertexArray(VAO_Triangle_screen);
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+        glEnable(GL_DEPTH_TEST);
+
 
         glfwSwapBuffers(window);
         glfwPollEvents();
